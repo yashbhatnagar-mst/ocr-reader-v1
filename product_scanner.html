@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Product Scanner</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Segoe UI", sans-serif;
+        background: #0f0f13;
+        color: #e2e8f0;
+        min-height: 100vh;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 40px 16px;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 680px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      h1 {
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: #f8fafc;
+        letter-spacing: -0.5px;
+      }
+
+      h1 span {
+        color: #818cf8;
+      }
+
+      /* Upload Card */
+      .upload-card {
+        background: #1a1a24;
+        border: 1px solid #2e2e42;
+        border-radius: 16px;
+        padding: 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .drop-zone {
+        border: 2px dashed #3b3b55;
+        border-radius: 12px;
+        padding: 40px 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        position: relative;
+      }
+
+      .drop-zone:hover,
+      .drop-zone.drag-over {
+        border-color: #818cf8;
+        background: #1e1e30;
+      }
+
+      .drop-zone input[type="file"] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+        width: 100%;
+        height: 100%;
+      }
+
+      .drop-icon {
+        font-size: 2.5rem;
+        margin-bottom: 12px;
+      }
+
+      .drop-zone p {
+        color: #94a3b8;
+        font-size: 0.9rem;
+      }
+
+      .drop-zone strong {
+        color: #818cf8;
+      }
+
+      /* Preview */
+      #preview-wrap {
+        display: none;
+        align-items: center;
+        gap: 16px;
+        background: #12121a;
+        border: 1px solid #2e2e42;
+        border-radius: 10px;
+        padding: 12px 16px;
+      }
+
+      #preview-img {
+        width: 72px;
+        height: 72px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 1px solid #3b3b55;
+      }
+
+      .preview-info {
+        flex: 1;
+        overflow: hidden;
+      }
+
+      .preview-info .file-name {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #e2e8f0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .preview-info .file-size {
+        font-size: 0.78rem;
+        color: #64748b;
+        margin-top: 2px;
+      }
+
+      .remove-btn {
+        background: none;
+        border: none;
+        color: #ef4444;
+        cursor: pointer;
+        font-size: 1.1rem;
+        padding: 4px;
+        border-radius: 6px;
+        transition: background 0.2s;
+      }
+
+      .remove-btn:hover {
+        background: #2d1515;
+      }
+
+      /* Submit Button */
+      .submit-btn {
+        width: 100%;
+        padding: 14px;
+        background: #4f46e5;
+        color: #fff;
+        font-size: 1rem;
+        font-weight: 600;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition:
+          background 0.2s,
+          transform 0.1s;
+      }
+
+      .submit-btn:hover:not(:disabled) {
+        background: #4338ca;
+      }
+      .submit-btn:active:not(:disabled) {
+        transform: scale(0.99);
+      }
+      .submit-btn:disabled {
+        background: #2e2e42;
+        color: #64748b;
+        cursor: not-allowed;
+      }
+
+      .spinner {
+        width: 18px;
+        height: 18px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        display: none;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* Error */
+      .error-box {
+        background: #1f0f0f;
+        border: 1px solid #7f1d1d;
+        color: #fca5a5;
+        border-radius: 10px;
+        padding: 14px 18px;
+        font-size: 0.875rem;
+        display: none;
+      }
+
+      /* Result Card */
+      .result-card {
+        background: #1a1a24;
+        border: 1px solid #2e2e42;
+        border-radius: 16px;
+        padding: 28px;
+        display: none;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .result-card h2 {
+        font-size: 1.1rem;
+        color: #a5b4fc;
+        font-weight: 600;
+        border-bottom: 1px solid #2e2e42;
+        padding-bottom: 12px;
+      }
+
+      .fields-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+
+      .field {
+        background: #12121a;
+        border: 1px solid #2e2e42;
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+
+      .field.full-width {
+        grid-column: 1 / -1;
+      }
+
+      .field-label {
+        font-size: 0.72rem;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+
+      .field-value {
+        font-size: 1rem;
+        color: #f1f5f9;
+        font-weight: 500;
+        word-break: break-all;
+      }
+
+      .badge {
+        display: inline-block;
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 6px;
+        padding: 2px 8px;
+        font-size: 0.78rem;
+        color: #94a3b8;
+        margin: 3px 3px 3px 0;
+      }
+
+      .raw-text-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0;
+      }
+
+      @media (max-width: 480px) {
+        .fields-grid {
+          grid-template-columns: 1fr;
+        }
+        .field.full-width {
+          grid-column: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🔍 Product <span>Scanner</span></h1>
+
+      <div class="upload-card">
+        <div class="drop-zone" id="drop-zone">
+          <input type="file" id="file-input" accept="image/*" />
+          <div class="drop-icon">🖼️</div>
+          <p><strong>Click to upload</strong> or drag & drop</p>
+          <p style="margin-top: 6px">JPG, PNG, WEBP supported</p>
+        </div>
+
+        <div id="preview-wrap">
+          <img id="preview-img" src="" alt="Preview" />
+          <div class="preview-info">
+            <div class="file-name" id="file-name-text">—</div>
+            <div class="file-size" id="file-size-text">—</div>
+          </div>
+          <button class="remove-btn" id="remove-btn" title="Remove">✕</button>
+        </div>
+
+        <button class="submit-btn" id="submit-btn" disabled>
+          <div class="spinner" id="spinner"></div>
+          <span id="btn-label">📤 Scan Product</span>
+        </button>
+      </div>
+
+      <div class="error-box" id="error-box"></div>
+
+      <div class="result-card" id="result-card">
+        <h2>📦 Scan Result</h2>
+
+        <div class="fields-grid">
+          <div class="field full-width">
+            <div class="field-label">Product Name</div>
+            <div class="field-value" id="res-name">—</div>
+          </div>
+          <div class="field">
+            <div class="field-label">MRP</div>
+            <div class="field-value" id="res-mrp">—</div>
+          </div>
+          <div class="field">
+            <div class="field-label">Manufactured Date</div>
+            <div class="field-value" id="res-mfd">—</div>
+          </div>
+          <div class="field full-width">
+            <div class="field-label">Barcode</div>
+            <div class="field-value" id="res-barcode">—</div>
+          </div>
+          <div class="field full-width">
+            <div class="field-label">Raw Text Tokens</div>
+            <div class="raw-text-wrap" id="res-raw"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const fileInput = document.getElementById("file-input");
+      const dropZone = document.getElementById("drop-zone");
+      const previewWrap = document.getElementById("preview-wrap");
+      const previewImg = document.getElementById("preview-img");
+      const fileNameEl = document.getElementById("file-name-text");
+      const fileSizeEl = document.getElementById("file-size-text");
+      const removeBtn = document.getElementById("remove-btn");
+      const submitBtn = document.getElementById("submit-btn");
+      const spinner = document.getElementById("spinner");
+      const btnLabel = document.getElementById("btn-label");
+      const errorBox = document.getElementById("error-box");
+      const resultCard = document.getElementById("result-card");
+
+      let selectedFile = null;
+
+      function formatSize(bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+        return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+      }
+
+      function loadFile(file) {
+        if (!file || !file.type.startsWith("image/")) {
+          showError("Please select a valid image file.");
+          return;
+        }
+        selectedFile = file;
+        const url = URL.createObjectURL(file);
+        previewImg.src = url;
+        fileNameEl.textContent = file.name;
+        fileSizeEl.textContent = formatSize(file.size);
+        previewWrap.style.display = "flex";
+        submitBtn.disabled = false;
+        hideError();
+        resultCard.style.display = "none";
+      }
+
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files[0]) loadFile(e.target.files[0]);
+      });
+
+      dropZone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropZone.classList.add("drag-over");
+      });
+
+      dropZone.addEventListener("dragleave", () =>
+        dropZone.classList.remove("drag-over"),
+      );
+
+      dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("drag-over");
+        const file = e.dataTransfer.files[0];
+        if (file) loadFile(file);
+      });
+
+      removeBtn.addEventListener("click", () => {
+        selectedFile = null;
+        fileInput.value = "";
+        previewWrap.style.display = "none";
+        submitBtn.disabled = true;
+        resultCard.style.display = "none";
+        hideError();
+      });
+
+      function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.style.display = "block";
+      }
+
+      function hideError() {
+        errorBox.style.display = "none";
+      }
+
+      function setLoading(isLoading) {
+        submitBtn.disabled = isLoading;
+        spinner.style.display = isLoading ? "block" : "none";
+        btnLabel.textContent = isLoading ? "Scanning..." : "📤 Scan Product";
+      }
+
+      function renderResult(data) {
+        document.getElementById("res-name").textContent =
+          data.product_name || "—";
+        document.getElementById("res-mrp").textContent = data.mrp || "—";
+        document.getElementById("res-mfd").textContent = data.mfd || "—";
+        document.getElementById("res-barcode").textContent =
+          data.barcode || "—";
+
+        const rawWrap = document.getElementById("res-raw");
+        rawWrap.innerHTML = "";
+        (data.raw_text || []).forEach((token) => {
+          const badge = document.createElement("span");
+          badge.className = "badge";
+          badge.textContent = token;
+          rawWrap.appendChild(badge);
+        });
+
+        resultCard.style.display = "flex";
+        resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      submitBtn.addEventListener("click", async () => {
+        if (!selectedFile) return;
+
+        hideError();
+        setLoading(true);
+
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+
+        try {
+          const res = await fetch(
+            "https://0c34-122-176-106-143.ngrok-free.app/api/v1/scan-product",
+            {
+              method: "POST",
+              headers: { accept: "application/json" },
+              body: formData,
+            },
+          );
+
+          if (!res.ok) {
+            const errText = await res.text();
+            throw new Error(`Server error ${res.status}: ${errText}`);
+          }
+
+          const data = await res.json();
+          renderResult(data);
+        } catch (err) {
+          showError(
+            "❌ " +
+              (err.message || "Something went wrong. Is the server running?"),
+          );
+        } finally {
+          setLoading(false);
+        }
+      });
+    </script>
+  </body>
+</html>
